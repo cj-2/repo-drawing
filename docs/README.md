@@ -29,7 +29,7 @@ repo-drawing/
 │   └── gerar-commits.sh    # o script que faz o trabalho de verdade
 ├── .claude/skills/desenho/
 │   └── SKILL.md            # ponte: o Claude Code só lê .claude/skills/
-├── exemplos/               # grades de exemplo, um desenho por ano (commitadas)
+├── exemplos/               # grades de exemplo (.txt) e suas prévias (.html), commitadas
 │   ├── computador-2018.txt
 │   ├── jardim-2019.txt
 │   ├── pirata-2020.txt
