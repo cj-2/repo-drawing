@@ -69,11 +69,11 @@ alteram os dias desenhados.
 ## Por que só um desenho por ano
 
 O gráfico mostra **a soma** das contribuições de cada dia, vindas de todos os
-repositórios. Dois desenhos no mesmo ano, mesmo em repositórios diferentes,
-somariam os commits dos dias em comum e virariam uma mancha. Cada desenho fica
-num repositório próprio, e o script só enxerga o destino dele: a skill procura
-o ano nas outras pastas `repo-drawing-*` antes de desenhar. Fora dela, essa
-conferência fica com você.
+repositórios. Dois desenhos no mesmo ano, no mesmo repositório ou em
+repositórios diferentes, somariam os commits dos dias em comum e virariam uma
+mancha. O script recusa um ano que já tem commits no resultado, e duas grades
+do mesmo ano na mesma execução, mas não tem como ver os seus outros
+repositórios: essa conferência fica com você.
 
 ## Quando aparece
 

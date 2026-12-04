@@ -24,18 +24,22 @@ valores com uma linha na grade:
 # niveis: 0 1 5 10 20
 ```
 
-Os commits já criados não mudam, então é preciso substituir o desenho: gerar de
-novo numa pasta nova e trocar o repositório dele no GitHub (veja o
+Os commits já criados não mudam, então é preciso gerar os desenhos de novo
+numa pasta de resultado nova e trocar o repositório no GitHub (veja o
 [README](../README.md#substituir-um-desenho)).
 
-## "... já tem commits; cada desenho vai num repositório próprio"
+## "Já existem N commits em AAAA neste repositório"
 
-O destino já tem commits: é outro desenho, ou o mesmo desenho gerado antes.
-Cada desenho precisa de uma pasta nova. Saídas:
+O script recusa um ano que já tem commits para não misturar dois desenhos.
+Saídas:
 
-- usar outro nome de pasta, por exemplo com `-2` no fim;
-- se a ideia é trocar o desenho daquele ano, seguir
-  [Substituir um desenho](../README.md#substituir-um-desenho).
+- escolher outro ano;
+- trocar o desenho daquele ano: gerar todos os desenhos numa pasta de resultado
+  nova e trocar o repositório no GitHub (veja o
+  [README](../README.md#substituir-um-desenho)).
+
+"Duas grades para o mesmo ano" é o mesmo problema dentro de uma execução só:
+escolha uma das grades.
 
 ## "Esta pasta é a base do projeto"
 
@@ -45,7 +49,7 @@ histórico do projeto. Rode de novo com `--destino` apontando para uma pasta
 fora da base:
 
 ```bash
-bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-computador-2018 exemplos/computador-2018.txt
+bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-result exemplos/computador-2018.txt
 ```
 
 Um destino dentro da base (por exemplo `desenhos-gerados/x`) também é recusado,
@@ -101,7 +105,7 @@ Para evitar o problema, gere os desenhos a partir da base, sempre com
 `--destino` explícito:
 
 ```bash
-bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-computador-2018 exemplos/computador-2018.txt
+bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-result exemplos/computador-2018.txt
 ```
 
 ## Fiz rebase no repositório dos desenhos
@@ -110,13 +114,13 @@ Um `git rebase` (ou `git pull` configurado para rebase) recria os commits com a
 data de hoje como data de commit. A data de autor continua a mesma, mas os
 desenhos ficam com duas datas diferentes (veja o
 [capítulo 5](05-datas-no-git.md#todo-commit-tem-duas-datas)). O mais seguro é
-gerar de novo numa pasta nova e trocar o repositório daquele desenho. Como as
-grades ficam na base e o script as lê de lá, um repositório de desenho nunca
-precisa de `git pull` nem de rebase.
+gerar de novo numa pasta de resultado nova. Como as grades ficam na base e o
+script as lê de lá, o resultado nunca precisa de `git pull` nem de rebase.
 
 ## O agente parou no passo 1 mesmo com a grade pronta
 
 Versões antigas da skill paravam ao achar uma grade do ano. A versão atual
 trata uma grade sem commits como "desenho ainda não gerado" e tem a seção
-"Gerar a partir de grades existentes". Se o seu agente usa uma cópia
+"Substituir um desenho e gerar a partir de grades existentes". Se o seu agente
+usa uma cópia
 instalada globalmente, atualize-a com `npx skills add cj-2/repo-drawing -g`.

@@ -53,13 +53,14 @@ de projeto mais importantes:
    respeitar a posição pedida. Sem isso, cada execução sairia de um jeito.
 6. **Limites de conteúdo.** Só desenhos originais: nada de personagens ou
    marcas conhecidas.
-7. **Caminho alternativo.** A seção "Gerar a partir de grades existentes"
+7. **Caminho alternativo.** A seção "Substituir um desenho e gerar a partir de
+   grades existentes"
    cobre quem já tem as grades e quer só os commits. Sem ela, o agente seguia
    o passo 1, achava a grade do ano e parava.
 8. **Lugar certo para cada coisa.** Na base, a skill põe grades novas em
-   `desenhos-gerados/` e cada desenho num repositório próprio ao lado, com
-   `--destino`. Fora da base, usa a pasta atual. O script reforça a regra
-   recusando a base e qualquer destino que já tenha commits.
+   `desenhos-gerados/` e os commits no resultado, com `--destino`. Fora da
+   base, usa a pasta atual. O script reforça a regra recusando a base e um ano
+   que já tenha commits.
 
 O item 7 foi acrescentado depois de um teste: a pergunta "a skill consegue
 recriar a partir dos arquivos?" mostrou que o script conseguia, mas as
@@ -114,9 +115,9 @@ Algumas ações ficam com a pessoa, de propósito:
   primeira publicação deste projeto: o `gh repo create --public --push` foi
   barrado, e o comando foi rodado à mão.
 - **Apagar.** Apagar um repositório no GitHub não tem volta. Por isso a skill
-  nunca apaga nada: para trocar um desenho, ela gera o novo numa pasta nova e
-  pede que a pessoa apague o repositório antigo daquele ano, só depois que o
-  desenho novo deu "OK". Nada local é apagado.
+  nunca apaga nada: para trocar um desenho, ela gera todos numa pasta de
+  resultado nova e pede que a pessoa apague o repositório antigo, só depois que
+  os desenhos novos deram "OK". Nada local é apagado.
 
 Uma boa skill deixa claro quais passos o agente faz sozinho e quais precisam de
 um "sim".

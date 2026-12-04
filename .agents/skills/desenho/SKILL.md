@@ -1,6 +1,6 @@
 ---
 name: desenho
-description: Cria uma pixel art no gráfico de contribuições do GitHub — desenha a grade do ano em texto, mostra a prévia, ajusta até o usuário aprovar e cria os commits com datas retroativas. Use quando o usuário pedir um desenho no gráfico de contribuições, informando ano e descrição (ex. "desenho 2021 uma baleia à esquerda"). Use também para gerar os commits a partir de grades `.txt` já existentes (ex. as de `exemplos/`) ou para substituir o desenho de um ano. Cada desenho fica num repositório próprio.
+description: Cria uma pixel art no gráfico de contribuições do GitHub — desenha a grade do ano em texto, mostra a prévia, ajusta até o usuário aprovar e cria os commits com datas retroativas. Use quando o usuário pedir um desenho no gráfico de contribuições, informando ano e descrição (ex. "desenho 2021 uma baleia à esquerda"). Use também para gerar os commits a partir de grades `.txt` já existentes (ex. as de `exemplos/`) ou para substituir o desenho de um ano. Os desenhos ficam todos num repositório de resultado, um por ano.
 ---
 
 <!-- Não use cifrão seguido de número neste arquivo: alguns agentes trocam por argumentos do comando. -->
@@ -12,17 +12,18 @@ dois, pergunte antes de começar. Responda no idioma do usuário.
 
 Se o usuário pedir para criar os commits a partir de grades que já existem
 (por exemplo, as de `exemplos/`), não desenhe nada: siga a seção
-"Gerar a partir de grades existentes", no fim deste arquivo.
+"Substituir um desenho e gerar a partir de grades existentes", no fim deste
+arquivo.
 
 O script `gerar-commits.sh` fica na mesma pasta deste `SKILL.md`; nos comandos
 abaixo, `<skill>` é o caminho dessa pasta.
 
 ## Onde ficam as coisas
 
-Cada desenho vai num **repositório próprio**, chamado
-`repo-drawing-<nome>-<ano>` (a pasta local e o repositório no GitHub). Assim,
-trocar um desenho é apagar o repositório dele e gerar outro, sem refazer os
-desenhos dos outros anos.
+Os desenhos ficam todos num **repositório de resultado**, um desenho por ano.
+O nome padrão é `repo-drawing-result` (a pasta local e o repositório no
+GitHub). Os commits saem em segundos, então trocar um desenho é gerar todas as
+grades de novo numa pasta nova e trocar o repositório no GitHub.
 
 Confira se a pasta atual é a **base do projeto**: um repositório git que tem
 `.agents/skills/desenho/gerar-commits.sh`.
@@ -30,40 +31,34 @@ Confira se a pasta atual é a **base do projeto**: um repositório git que tem
 - **Na base**, nada de desenho entra no histórico dela:
   - grades novas vão para `desenhos-gerados/` (ignorada pelo git);
   - `exemplos/` guarda as grades de exemplo, que são commitadas;
-  - os commits vão para uma pasta ao lado, `../repo-drawing-<nome>-<ano>`,
-    com `--destino`. O script recusa gerar desenhos na base.
-- **Fora da base** (skill instalada globalmente, pasta vazia ou pasta de
-  desenhos do usuário), as grades ficam na pasta atual e cada desenho numa
-  subpasta `repo-drawing-<nome>-<ano>`. Se a pasta não parecer o lugar certo,
-  pergunte onde trabalhar.
+  - os commits vão para uma pasta ao lado, `../repo-drawing-result`, com
+    `--destino`. O script recusa gerar desenhos na base.
+- **Fora da base** (skill instalada globalmente, pasta vazia ou repositório de
+  desenhos do usuário), grades e commits ficam na pasta atual, sem `--destino`.
+  Se a pasta não parecer o lugar certo, pergunte onde trabalhar.
 
-Nos comandos abaixo, `<grades>` é `desenhos-gerados` na base e `.` fora dela;
-`<pai>` é `..` na base e `.` fora dela; `<destino>` é
-`<pai>/repo-drawing-<nome>-<ano>`.
+Nos comandos abaixo, `<grades>` é `desenhos-gerados` na base e `.` fora dela, e
+`<destino>` é a pasta do resultado (na base) ou `.` (fora dela).
 
-O script só aceita como destino uma pasta nova ou um repositório sem commits,
-e põe no primeiro commit um `README.md` e uma cópia da grade. Não é preciso
+O script escreve no resultado um `README.md` com cada desenho em texto e põe o
+README e uma cópia da grade no primeiro commit de cada desenho. Não é preciso
 criar README à parte.
 
 Requisitos: `git`, `bash` e `gawk` (no Windows, o Git Bash traz os três).
 
 ## 1. Conferir o ano
 
-O GitHub soma os commits de cada dia de **todos** os repositórios, então só
-pode haver um desenho por ano no perfil. Procure desenhos desse ano nas pastas
-de desenho e nas grades:
+O GitHub soma os commits de cada dia de todos os repositórios, então só pode
+haver um desenho por ano no perfil:
 
 ```bash
-for d in <pai>/repo-drawing-*/; do [ -d "$d.git" ] && n=$(git -C "$d" log --format=%ad --date=format:%Y | grep -c "^<ano>$") && echo "$d: $n commits em <ano>"; done
+git -C <destino> log --format=%ad --date=format:%Y 2>/dev/null | grep -c "^<ano>$"
 ls <grades>/*-<ano>.txt exemplos/*-<ano>.txt 2>/dev/null
 ```
 
-Se alguma pasta tiver commits nesse ano, avise. O desenho novo só pode ir para
-o perfil se o repositório antigo daquele ano sair do GitHub (veja "Substituir
-um desenho"). Pergunte se o usuário quer substituir o desenho desse ano ou
-escolher outro ano. Uma pasta que tenha só a soma de vários anos (como um
-`repo-drawing-result` antigo) não se apaga para trocar um ano só: proponha
-separar os anos dela (veja "Gerar a partir de grades existentes").
+Se já houver commits nesse ano no resultado, avise. As saídas são escolher
+outro ano ou substituir o desenho desse ano (veja "Substituir um desenho"). O
+script também recusa um ano com commits.
 
 Se houver uma grade desse ano mas nenhum commit, ela é um desenho ainda não
 gerado: mostre a prévia dela e pergunte se o usuário quer usá-la (vá para o
@@ -130,28 +125,28 @@ simplificar, aumentar ou trocar as cores das partes.
 ## 4. Criar os commits
 
 Depois da aprovação, rode `bash <skill>/gerar-commits.sh --simular <grades>/<nome>-<ano>.txt`,
-informe quantos commits serão criados e onde (a pasta `<destino>`), e pergunte
-se pode seguir. Com o ok:
+informe quantos commits serão criados e onde (a pasta do resultado), e
+pergunte se pode seguir. Na primeira vez, confirme também o nome da pasta. Com
+o ok:
 
 ```bash
 bash <skill>/gerar-commits.sh --destino <destino> <grades>/<nome>-<ano>.txt
 ```
 
-O script valida a grade, cria o repositório do desenho, faz o primeiro commit
-com o `README.md` e a grade, cria os commits e confere sozinho a contagem por
-dia (termina com "OK"). Ele recusa um destino que já tenha commits: nesse caso,
-use outro nome de pasta. Os commits saem de uma vez com `git fast-import`, em
-poucos segundos. Não faça `git push` sem o usuário pedir.
+O script valida a grade, cria o repositório do resultado se ainda não existir,
+recusa um ano que já tenha commits, cria os commits de uma vez com
+`git fast-import` (poucos segundos) e confere sozinho a contagem por dia
+(termina com "OK"). Não faça `git push` sem o usuário pedir.
 
 Uma grade em `desenhos-gerados/` que o usuário queira guardar como exemplo vai
 para `exemplos/` e é commitada na base, só com o ok dele.
 
 ## 5. Lembretes finais
 
-- Para aparecer no perfil, o repositório do desenho precisa ir para o GitHub.
-  Na pasta do desenho, quando o usuário pedir:
-  `gh repo create repo-drawing-<nome>-<ano> --public --source=. --remote=origin --push`.
-  O GitHub só conta commits da branch padrão.
+- Para aparecer no perfil, o resultado precisa ir para o GitHub: `git push`, ou,
+  na primeira vez e só quando o usuário pedir,
+  `gh repo create repo-drawing-result --public --source=. --remote=origin --push`
+  na pasta do resultado. O GitHub só conta commits da branch padrão.
 - O GitHub calcula as cores em relação aos dias do próprio usuário. Se os tons
   ficarem parecidos no perfil, afaste os valores com uma linha
   `# niveis: 0 1 5 10 20` na grade e substitua o desenho (veja "Substituir um
@@ -159,49 +154,44 @@ para `exemplos/` e é commitada na base, só com o ok dele.
 - Os commits usam o `user.email` do git, que precisa estar cadastrado na conta
   do GitHub.
 
-## Substituir um desenho
+## Substituir um desenho e gerar a partir de grades existentes
 
-Use quando o usuário quer trocar o desenho de um ano que já tem repositório.
-Nunca apague o `.git` de nenhuma pasta nem reescreva o histórico.
-
-1. Desenhe e aprove a grade nova como nos passos 2 e 3 (ou use a grade com
-   `# niveis:` ajustado).
-2. Gere os commits numa pasta nova (passo 4). Se o nome
-   `repo-drawing-<nome>-<ano>` já existir, use outro nome, como
-   `repo-drawing-<nome>-<ano>-2`.
-3. Depois do "OK", o usuário apaga o repositório antigo daquele ano no GitHub
-   (pelo site ou com `gh repo delete <usuario>/<repo-antigo> --yes`). Não
-   apague você: peça que ele faça e lembre de conferir o nome. O repositório da
-   base nunca é apagado.
-4. Envie o repositório novo (passo 5), só quando o usuário pedir. A pasta local
-   antiga fica como está; apagá-la é decisão dele.
-
-## Gerar a partir de grades existentes
-
-Use quando o usuário já tem as grades `<nome>-<ano>.txt` e quer só gerar os
-commits: por exemplo as de `exemplos/`, ou para separar em um repositório por
-desenho uma pasta antiga que juntava vários anos.
+Use para trocar o desenho de um ano, tirar um desenho, ou gerar os commits de
+grades que já existem (por exemplo as de `exemplos/`). Nunca apague o `.git` de
+nenhuma pasta nem reescreva o histórico: gere tudo numa pasta nova, que leva
+poucos segundos.
 
 1. Liste as grades (`exemplos/` e `desenhos-gerados/` na base, ou a pasta atual
-   fora dela) e confira se há no máximo uma por ano. Com duas do mesmo ano,
-   pergunte qual usar. Pergunte quais grades entram, se não estiver claro.
-2. Confira os anos como no passo 1. Avise quais anos já têm desenho em outra
-   pasta e o que acontece com cada um.
+   fora dela) e combine com o usuário quais entram, uma por ano. Com duas do
+   mesmo ano, pergunte qual usar. Para trocar um desenho, desenhe e aprove a
+   grade nova antes, como nos passos 2 e 3.
+2. Escolha o destino:
+   - **Acrescentar anos livres** a um resultado que já existe: use esse
+     resultado. Confira os anos como no passo 1.
+   - **Trocar ou tirar um desenho:** use uma pasta nova, que ainda não exista
+     (ex. `../repo-drawing-result-2`). A pasta antiga fica como está; apagá-la
+     é decisão do usuário.
 3. A prévia (`--previa`) é opcional: mostre se o usuário pedir ou se a grade
-   parecer estranha. Rode `--simular` em cada grade, informe o total e a pasta
-   de cada desenho, e peça o ok.
-4. Rode o script para cada grade, cada uma no seu destino, uma de cada vez:
+   parecer estranha. Rode `--simular` com todas as grades, informe o total por
+   ano e o destino, e peça o ok.
+4. Gere todas as grades de uma vez:
 
    ```bash
-   bash <skill>/gerar-commits.sh --destino <pai>/repo-drawing-<nome>-<ano> <grade>
+   bash <skill>/gerar-commits.sh --destino <destino> <grade1> <grade2> ...
    ```
 
-   Cada execução leva poucos segundos e precisa terminar com "OK". Se uma falhar, pare e mostre o
-   erro antes de seguir para a próxima.
-5. Para publicar, envie cada pasta (passo 5), só quando o usuário pedir. Se os
-   anos estavam num repositório antigo que juntava vários desenhos, o usuário
-   apaga esse repositório no GitHub depois de todos os desenhos novos darem
-   "OK" e antes de enviar os novos, para não somar duas vezes. Não apague você.
+   O script valida todas antes de tocar no git e termina com um "OK" por
+   desenho. Se falhar, mostre o erro.
+5. Para publicar uma pasta nova no lugar do resultado antigo, o usuário apaga o
+   repositório antigo dos desenhos no GitHub (pelo site ou com
+   `gh repo delete <usuario>/<repo-dos-desenhos> --yes`). Não apague você: peça
+   que ele faça, só depois do "OK", e lembre de conferir o nome: o repositório
+   da base nunca é apagado nem recebe os commits dos desenhos. Depois, na pasta
+   nova, envie com o mesmo nome, só quando o usuário pedir:
+
+   ```bash
+   gh repo create repo-drawing-result --public --source=. --remote=origin --push
+   ```
 
 Nunca faça rebase de um repositório com desenhos: os commits seriam recriados
 com a data de hoje.
