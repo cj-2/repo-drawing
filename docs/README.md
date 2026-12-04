@@ -32,7 +32,8 @@ repo-drawing/
 ├── exemplos/               # grades de exemplo, um desenho por ano (commitadas)
 │   ├── computador-2018.txt
 │   ├── jardim-2019.txt
-│   └── pirata-2020.txt
+│   ├── pirata-2020.txt
+│   └── foguete-2021.txt
 ├── desenhos-gerados/       # grades novas, ignoradas pelo git (.gitignore)
 ├── docs/                   # esta documentação
 └── README.md               # guia de uso

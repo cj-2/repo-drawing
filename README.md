@@ -45,7 +45,7 @@ repo-drawing/
 ```
 
 - **`exemplos/`** tem os desenhos que vêm com o projeto: `computador-2018`,
-  `jardim-2019` e `pirata-2020`.
+  `jardim-2019`, `pirata-2020` e `foguete-2021`.
 - **`desenhos-gerados/`** recebe as grades que você cria. Ela está no
   `.gitignore`, então seus desenhos não entram no histórico da base. Para
   transformar um desenho em exemplo, mova a grade para `exemplos/` e commite.
