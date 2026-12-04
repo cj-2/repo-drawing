@@ -85,9 +85,8 @@ não existe, então é `.`. Na linha 3 (terça), coluna 1, `i = 0`: 1º de janei
 Um mesmo desenho não serve em qualquer ano sem conferência: o `dow0` muda os
 `.` da primeira e da última coluna, e um ano pode ter 53 ou 54 colunas. Ao
 adaptar uma grade de um ano para outro, mantenha as colunas e confira as
-bordas. Foi o que aconteceu com a baleia, desenhada para 2020 e adaptada para
-2018: ela fica longe das bordas, então coube nas mesmas colunas. Só as células
-das bordas mudaram, para acompanhar os `.` de 2018.
+bordas. Um desenho que fica longe das bordas costuma caber nas mesmas colunas;
+só as células das bordas mudam, para acompanhar os `.` do ano novo.
 
 ## Limites do desenho
 

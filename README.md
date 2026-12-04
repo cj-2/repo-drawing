@@ -44,7 +44,7 @@ repo-drawing/
 └── docs/                     # como funciona por dentro
 ```
 
-- **`exemplos/`** tem os desenhos que vêm com o projeto: `baleia-2018`,
+- **`exemplos/`** tem os desenhos que vêm com o projeto: `computador-2018`,
   `jardim-2019` e `pirata-2020`.
 - **`desenhos-gerados/`** recebe as grades que você cria. Ela está no
   `.gitignore`, então seus desenhos não entram no histórico da base. Para

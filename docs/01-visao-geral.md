@@ -74,7 +74,7 @@ numa pasta ao lado:
 ```mermaid
 flowchart LR
     B["Base<br>código + exemplos + docs"] -->|git push| R["GitHub<br>repo-drawing"]
-    B -->|"gerar-commits.sh<br>--destino ../repo-drawing-baleia-2018"| D1["repo-drawing-baleia-2018"]
+    B -->|"gerar-commits.sh<br>--destino ../repo-drawing-computador-2018"| D1["repo-drawing-computador-2018"]
     B -->|"gerar-commits.sh<br>--destino ../repo-drawing-jardim-2019"| D2["repo-drawing-jardim-2019"]
     D1 -->|push| G["Perfil do GitHub"]
     D2 -->|push| G

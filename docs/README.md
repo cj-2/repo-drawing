@@ -30,7 +30,7 @@ repo-drawing/
 ├── .claude/skills/desenho/
 │   └── SKILL.md            # ponte: o Claude Code só lê .claude/skills/
 ├── exemplos/               # grades de exemplo, um desenho por ano (commitadas)
-│   ├── baleia-2018.txt
+│   ├── computador-2018.txt
 │   ├── jardim-2019.txt
 │   └── pirata-2020.txt
 ├── desenhos-gerados/       # grades novas, ignoradas pelo git (.gitignore)

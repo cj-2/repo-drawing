@@ -45,7 +45,7 @@ histórico do projeto. Rode de novo com `--destino` apontando para uma pasta
 fora da base:
 
 ```bash
-bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-baleia-2018 exemplos/baleia-2018.txt
+bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-computador-2018 exemplos/computador-2018.txt
 ```
 
 Um destino dentro da base (por exemplo `desenhos-gerados/x`) também é recusado,
@@ -101,7 +101,7 @@ Para evitar o problema, gere os desenhos a partir da base, sempre com
 `--destino` explícito:
 
 ```bash
-bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-baleia-2018 exemplos/baleia-2018.txt
+bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-computador-2018 exemplos/computador-2018.txt
 ```
 
 ## Fiz rebase no repositório dos desenhos
