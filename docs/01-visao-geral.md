@@ -39,13 +39,13 @@ flowchart LR
     C --> D["Agente preenche<br>os níveis"]
     D --> E["Prévia<br>com as cores reais"]
     E -->|ajustes| D
-    E -->|aprovado| F["gerar-commits.sh<br>--destino ../repo-drawing-result"]
-    F --> G["Commits datados<br>no resultado"]
-    G -->|git push| H["Perfil do GitHub"]
+    E -->|aprovado| F["gerar-commits.sh<br>--destino ../repo-drawing-baleia-2021"]
+    F --> G["Repositório novo<br>com os commits datados"]
+    G -->|gh repo create --push| H["Perfil do GitHub"]
 ```
 
-1. **Conferir o ano.** Só cabe um desenho por ano no resultado, porque
-   o GitHub soma os commits de cada dia (detalhes no
+1. **Conferir o ano.** Só cabe um desenho por ano no perfil, porque o GitHub
+   soma os commits de cada dia de todos os repositórios (detalhes no
    [capítulo 2](02-grafico-de-contribuicoes.md)).
 2. **Gerar a grade vazia.** `gerar-commits.sh --modelo <ano>` imprime 7 linhas
    com `0` nos dias do ano e `.` nos dias que não existem. É o "papel
@@ -54,61 +54,63 @@ flowchart LR
    `desenhos-gerados/`, fora do git da base.
 4. **Prévia.** Ver o desenho com as cores reais antes de criar qualquer commit.
    Desfazer commits dá trabalho; editar texto, não.
-5. **Gerar os commits.** O script cria N commits por dia no resultado,
-   conforme o nível, e no fim confere a contagem no próprio git.
-6. **Enviar.** `git push` no resultado. O desenho aparece quando o GitHub
-   processa os commits.
+5. **Gerar os commits.** O script cria um repositório só para o desenho, com
+   N commits por dia conforme o nível, e no fim confere a contagem no próprio
+   git.
+6. **Enviar.** Criar o repositório no GitHub e enviar. O desenho aparece quando
+   o GitHub processa os commits.
 
-## Base e resultado: onde ficam os desenhos
+## Base e desenhos: onde fica cada coisa
 
-O projeto separa dois repositórios, lado a lado:
+O projeto separa a base dos desenhos, e cada desenho tem o seu repositório,
+numa pasta ao lado:
 
-| | Base (`repo-drawing`) | Resultado (`repo-drawing-result`) |
+| | Base (`repo-drawing`) | Desenho (`repo-drawing-<nome>-<ano>`) |
 |---|---|---|
-| Conteúdo | Código, skill, grades de exemplo e documentação | Só os commits dos desenhos e um README |
+| Conteúdo | Código, skill, grades de exemplo e documentação | Os commits de um desenho, um README e a grade |
 | Commits | Normais, na data em que foram feitos | Retroativos, um conjunto por dia desenhado |
-| Muda quando | O projeto evolui | Um desenho é acrescentado ou a sequência é refeita |
+| Muda quando | O projeto evolui | Nunca: trocar o desenho é trocar o repositório |
 
 ```mermaid
 flowchart LR
     B["Base<br>código + exemplos + docs"] -->|git push| R["GitHub<br>repo-drawing"]
-    B -->|"gerar-commits.sh<br>--destino ../repo-drawing-result"| D["Resultado<br>commits dos desenhos"]
-    D -->|git push| G["GitHub<br>repo-drawing-result"]
+    B -->|"gerar-commits.sh<br>--destino ../repo-drawing-baleia-2018"| D1["repo-drawing-baleia-2018"]
+    B -->|"gerar-commits.sh<br>--destino ../repo-drawing-jardim-2019"| D2["repo-drawing-jardim-2019"]
+    D1 -->|push| G["Perfil do GitHub"]
+    D2 -->|push| G
 ```
 
 Tudo é feito a partir da base. O script recebe a grade pelo caminho e, com
-`--destino`, muda para a pasta do resultado antes de criar os commits (criando
-o repositório, se for preciso). Assim:
+`--destino`, muda para a pasta do desenho antes de criar os commits (criando o
+repositório). Assim:
 
-- o histórico da base fica só com o projeto, e o do resultado só com os
-  desenhos;
+- o histórico da base fica só com o projeto, e o de cada desenho só com ele;
 - nenhum ano fica de fora por causa dos commits do projeto, que estão em outro
   repositório;
 - as grades que você cria ficam em `desenhos-gerados/`, ignorada pelo git:
   experimentar não suja a base. Uma grade que valha a pena guardar vai para
   `exemplos/` e é commitada.
 
-O resultado tem um único commit "normal": o `README.md`, que explica o que são
-aqueles commits e aponta para a base. Ele é criado depois dos desenhos, com a
-data do dia, então cai no ano atual, que por isso não serve para desenho.
+O `README.md` de cada desenho vai no primeiro commit, junto com uma cópia da
+grade. Não há commit com a data de hoje, então o ano atual também pode receber
+desenho.
 
-### Refazer os desenhos
+### Por que um repositório por desenho
 
-Para trocar um desenho, não se edita o histórico: geram-se todos os desenhos
-de novo numa pasta de resultado nova e troca-se o repositório no GitHub (a
-pessoa apaga o antigo e envia o novo com o mesmo nome). Reescrever o histórico
-com `git rebase` ou `git filter-repo` também funcionaria, mas:
+O GitHub soma os commits de todos os repositórios, então tanto faz para o
+gráfico se os desenhos estão juntos ou separados. A diferença aparece na hora
+de trocar um desenho. Com todos num repositório só, tirar um ano exigia
+reescrever o histórico ou gerar todos os desenhos de novo. Com um repositório
+por desenho:
 
-- a pasta nova é descartável: se algo der errado, apaga-se e começa-se de novo,
-  sem risco para a base nem para o resultado antigo;
+- trocar o desenho de um ano é gerar o novo numa pasta nova e apagar no GitHub
+  só o repositório antigo daquele ano;
+- os outros desenhos não são tocados nem regerados;
 - nada local precisa ser apagado (nem `.git`, nem grades), então não há como
   perder trabalho por engano;
-- gerar de novo a partir das grades é previsível e conferido pelo próprio
-  script;
-- um `push --force` com centenas de commits reescritos é mais fácil de errar do
-  que trocar um repositório por outro.
+- não há `push --force` nem rebase de centenas de commits.
 
-O passo a passo está no [README](../README.md#fazer-uma-nova-sequência-de-desenhos).
+O passo a passo está no [README](../README.md#substituir-um-desenho).
 
 ## Próximo passo
 

@@ -61,18 +61,19 @@ com poucos commits é "pouco" para um perfil muito ativo. Os valores 1, 3, 6 e
 10 funcionam bem num perfil comum porque são bem espaçados.
 
 Se no seu perfil dois níveis ficarem com o mesmo tom, afaste os valores com uma
-linha na grade, por exemplo `# niveis: 0 1 5 10 20`, e gere o desenho de novo
-numa pasta de resultado nova (veja o README). Commits normais que você faz em
+linha na grade, por exemplo `# niveis: 0 1 5 10 20`, e substitua o desenho
+(veja o [README](../README.md#substituir-um-desenho)). Commits normais que você faz em
 outros projetos também entram nessa conta, mas caem na data de hoje e não
 alteram os dias desenhados.
 
 ## Por que só um desenho por ano
 
 O gráfico mostra **a soma** das contribuições de cada dia, vindas de todos os
-repositórios. Dois desenhos no mesmo ano, no mesmo repositório ou em
-repositórios diferentes, somariam os commits dos dias em comum e virariam uma
-mancha. O script recusa um ano que já tem commits no repositório atual, mas não
-tem como ver os seus outros repositórios: essa conferência fica com você.
+repositórios. Dois desenhos no mesmo ano, mesmo em repositórios diferentes,
+somariam os commits dos dias em comum e virariam uma mancha. Cada desenho fica
+num repositório próprio, e o script só enxerga o destino dele: a skill procura
+o ano nas outras pastas `repo-drawing-*` antes de desenhar. Fora dela, essa
+conferência fica com você.
 
 ## Quando aparece
 

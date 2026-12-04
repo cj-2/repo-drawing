@@ -42,10 +42,10 @@ repo-drawing/
 
 Esta pasta é a base do projeto, publicada no GitHub como `cj-2/repo-drawing`.
 Ela guarda o código, as grades de exemplo e a documentação, com commits
-normais, e não tem desenhos. Tudo é feito daqui, mas os commits dos desenhos
-vão para um repositório ao lado, o **resultado** (`repo-drawing-result`), com a
-opção `--destino` do script (veja
-[Base e resultado](01-visao-geral.md#base-e-resultado-onde-ficam-os-desenhos)).
+normais, e não tem desenhos. Tudo é feito daqui, mas cada desenho vai para um
+**repositório próprio** ao lado (`repo-drawing-<nome>-<ano>`), com a opção
+`--destino` do script (veja
+[Base e desenhos](01-visao-geral.md#base-e-desenhos-onde-fica-cada-coisa)).
 
 O próprio script protege a base: rodando aqui sem `--destino`, ou com um
 destino dentro desta pasta, ele recusa e explica. Gerar a grade vazia com

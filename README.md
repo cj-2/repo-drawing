@@ -6,19 +6,22 @@ retroativas. Cada desenho é uma grade de texto com o nível de cada dia do ano.
 Criado por Carlos Júnior ([cj-2](https://github.com/cj-2)).
 
 - Repositório original: https://github.com/cj-2/repo-drawing
-- Desenhos gerados a partir dele: https://github.com/cj-2/repo-drawing-result
+- Desenhos gerados a partir dele: um repositório por desenho, `cj-2/repo-drawing-<nome>-<ano>`
 - Blog: https://cj-2.github.io
 - Como funciona por dentro: [docs/](docs/README.md)
 
 > **Este repositório é a base e não tem desenhos.** Ele guarda o script, a
-> skill, as grades de exemplo e a documentação. Tudo é feito daqui, mas os
-> commits dos desenhos vão para um repositório ao lado, o **resultado**
-> (`repo-drawing-result`).
+> skill, as grades de exemplo e a documentação. Tudo é feito daqui, mas cada
+> desenho vai para um **repositório próprio**, numa pasta ao lado
+> (`repo-drawing-<nome>-<ano>`).
 
 | Repositório | Conteúdo | No GitHub |
 |---|---|---|
 | Base (este) | Código, skill, `exemplos/` e documentação, com commits normais | `repo-drawing` |
-| Resultado | Só os commits dos desenhos e um README apontando para a base | `repo-drawing-result` |
+| Um por desenho | Os commits de um desenho, um README e a grade | `repo-drawing-<nome>-<ano>` |
+
+Com um repositório por desenho, trocar o desenho de um ano é apagar o
+repositório dele e gerar outro. Os desenhos dos outros anos não mudam.
 
 ## Requisitos
 
@@ -67,8 +70,8 @@ npx skills add cj-2/repo-drawing -g
 
 O instalador pergunta em quais agentes instalar. Use `-a claude-code` (ou
 `-a codex`, `-a cursor`...) para escolher direto. A skill leva junto o script
-`gerar-commits.sh`. Fora desta base, grades e commits ficam na pasta onde o
-agente estiver.
+`gerar-commits.sh`. Fora desta base, as grades ficam na pasta onde o agente
+estiver e cada desenho numa subpasta `repo-drawing-<nome>-<ano>`.
 
 ## Criar um desenho com um agente
 
@@ -80,10 +83,11 @@ Nesta pasta, peça ao agente, por exemplo:
 
 No Claude Code e em outros agentes com comandos, `/desenho` chama a skill
 direto; nos demais, basta pedir "faça um desenho no gráfico do GitHub: 2021,
-uma baleia à esquerda...". O agente confere se o ano está livre no resultado,
-cria a grade em `desenhos-gerados/`, mostra a prévia com as cores reais e
-ajusta até você aprovar. Depois cria os commits em `../repo-drawing-result`
-(pedindo confirmação antes). O `git push` fica com você.
+uma baleia à esquerda...". O agente confere se o ano está livre nas pastas
+`../repo-drawing-*`, cria a grade em `desenhos-gerados/`, mostra a prévia com
+as cores reais e ajusta até você aprovar. Depois cria os commits num
+repositório novo, `../repo-drawing-baleia-2021` (pedindo confirmação antes).
+O envio para o GitHub fica com você.
 
 ## Grade de texto
 
@@ -127,112 +131,95 @@ bash .agents/skills/desenho/gerar-commits.sh --modelo 2021 > desenhos-gerados/ba
 
 ## Criar os commits
 
-Daqui da base, com `--destino` apontando para o resultado:
+Daqui da base, com `--destino` apontando para uma pasta nova, só deste desenho:
 
 ```bash
-bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-result desenhos-gerados/baleia-2021.txt
+bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-baleia-2021 desenhos-gerados/baleia-2021.txt
 ```
 
 - Valida a grade e diz onde está o erro, se faltar linha, sobrar coluna ou
   houver nível num dia que não existe no ano.
-- Cria a pasta e o repositório do resultado, se ainda não existirem.
-- Recusa o ano se o resultado já tiver commits nele (veja o aviso abaixo).
+- Cria a pasta e o repositório do desenho.
+- Recusa um destino que já tenha commits: cada desenho vai num repositório
+  próprio.
 - Recusa gerar desenhos na própria base: sem `--destino`, rodando aqui, o
   script para e explica.
+- O primeiro commit leva junto um `README.md`, que diz o que são aqueles
+  commits e aponta para esta base, e uma cópia da grade em
+  `desenhos/<nome>.txt`. Não há commit extra com a data de hoje.
 - Para cada dia, cria a quantidade de commits do nível, ao meio-dia no fuso
   -03:00, para nenhum commit cair no dia vizinho no gráfico. Os commits alteram
-  o arquivo `desenhos/<nome-da-grade>.log` do resultado.
+  o arquivo `desenhos/<nome>.log` do repositório do desenho.
 - No fim, confere que a contagem por dia no git bate com a grade.
 
 Algumas centenas de commits levam alguns minutos.
 
-> **Um desenho por ano.** O GitHub conta commits por dia. Dois desenhos no mesmo
-> ano somariam as contagens e se misturariam, por isso o script recusa um ano
-> que já tem commits. Desenhos de anos diferentes podem ficar no mesmo
-> resultado.
-
-### O README do resultado
-
-Depois dos desenhos, o resultado ganha um `README.md` curto, que diz o que são
-aqueles commits e aponta para esta base. Ele é commitado normalmente, com a data
-do dia em que foi criado:
-
-```bash
-cd ../repo-drawing-result
-git add README.md
-git commit -m "Adiciona o README"
-```
-
-Esse commit cai no ano atual e soma 1 contribuição nesse dia, então o ano atual
-não serve para desenho no resultado.
+> **Um desenho por ano.** O GitHub soma os commits de cada dia de todos os seus
+> repositórios. Dois desenhos no mesmo ano se misturariam, mesmo em
+> repositórios diferentes. O script só enxerga o próprio destino, então
+> confira antes se outra pasta `repo-drawing-*` já tem aquele ano (a skill faz
+> isso sozinha).
 
 ## Enviar para o GitHub
 
-Na pasta do resultado, com o GitHub CLI:
+Na pasta do desenho, com o GitHub CLI:
 
 ```bash
-gh repo create repo-drawing-result --public --source=. --remote=origin --push
+cd ../repo-drawing-baleia-2021
+gh repo create repo-drawing-baleia-2021 --public --source=. --remote=origin --push
 ```
 
 Ou crie um repositório vazio pelo site e envie:
 
 ```bash
-git remote add origin https://github.com/<seu-usuario>/repo-drawing-result.git
+git remote add origin https://github.com/<seu-usuario>/repo-drawing-baleia-2021.git
 git push -u origin main
 ```
 
 O GitHub só conta commits da branch padrão. Se o repositório for privado, ative
 "Private contributions" no seu perfil para os desenhos aparecerem.
 
-Para acrescentar o desenho de outro ano depois, gere-o com o mesmo `--destino`
-e rode `git push` no resultado.
+## Substituir um desenho
 
-## Fazer uma nova sequência de desenhos
+Não edite o histórico nem apague o git de nenhuma pasta: **gere o desenho novo
+num repositório novo e apague o antigo daquele ano no GitHub.** A base e os
+desenhos dos outros anos não mudam.
 
-Para trocar, tirar ou refazer desenhos, não edite o histórico nem apague o git
-de nenhuma pasta: **gere os desenhos numa pasta de resultado nova e troque o
-repositório no GitHub.** A base nunca muda, e a pasta antiga do resultado fica
-como estava até você decidir apagá-la.
-
-1. **Gere tudo numa pasta nova**, a partir das grades que quiser:
+1. **Gere o desenho novo numa pasta nova** (se o nome já existir, use outro,
+   como `-2` no fim):
 
    ```bash
-   bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-result-2 exemplos/jardim-2019.txt
-   bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-result-2 exemplos/pirata-2020.txt
+   bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-baleia-2021-2 desenhos-gerados/baleia-2021.txt
    ```
 
-   Depois, crie o README do resultado, como em
-   [O README do resultado](#o-readme-do-resultado).
-
-2. **Apague o repositório antigo dos desenhos no GitHub** (os desenhos antigos
-   somem do perfil). Faça isso só depois de conferir o passo 1 ("OK" em todos),
-   e confira o nome: é o resultado, nunca a base.
+2. **Apague o repositório antigo daquele ano no GitHub** (o desenho antigo some
+   do perfil). Faça isso só depois do "OK" do passo 1, e confira o nome: é o
+   desenho, nunca a base.
 
    ```bash
-   gh repo delete <seu-usuario>/repo-drawing-result --yes
+   gh repo delete <seu-usuario>/repo-drawing-baleia-2021 --yes
    ```
 
    Ou pelo site: Settings do repositório → Danger Zone → Delete this repository.
    Pelo `gh`, pode ser preciso liberar a permissão antes com
    `gh auth refresh -s delete_repo`.
 
-3. **Envie a pasta nova com o nome de sempre:**
+3. **Envie a pasta nova**, como em [Enviar para o GitHub](#enviar-para-o-github).
 
-   ```bash
-   cd ../repo-drawing-result-2
-   gh repo create repo-drawing-result --public --source=. --remote=origin --push
-   ```
+Se os seus desenhos estão num repositório antigo que junta vários anos (como o
+`repo-drawing-result` das versões anteriores), gere cada grade na sua pasta
+`repo-drawing-<nome>-<ano>`, apague o repositório antigo e envie os novos.
 
-Nunca faça rebase no resultado: um rebase recriaria os commits dos desenhos com
-a data de hoje como data de commit.
+Nunca faça rebase num repositório de desenho: um rebase recriaria os commits
+com a data de hoje como data de commit.
 
 ## Reproduzir no seu perfil
 
 Dois caminhos:
 
 - **Só com a skill.** Instale a skill (veja [A skill `desenho`](#a-skill-desenho)),
-  abra o seu agente numa pasta vazia, peça os desenhos com o `/desenho` e crie
-  um repositório para eles.
+  abra o seu agente numa pasta vazia e peça os desenhos com o `/desenho`. Cada
+  um sai numa subpasta, pronta para enviar.
 - **A partir desta base.** Clone este repositório (ou faça um fork), peça os
-  desenhos com o `/desenho` ou use os de `exemplos/`, e publique o resultado
-  com o seu usuário. Seus desenhos ficam em `desenhos-gerados/`, fora do git.
+  desenhos com o `/desenho` ou use os de `exemplos/`, e publique os
+  repositórios dos desenhos com o seu usuário. Seus desenhos ficam em `desenhos-gerados/`, fora do git.

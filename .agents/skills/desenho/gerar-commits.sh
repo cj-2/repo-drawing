@@ -6,7 +6,12 @@
 # Uso:
 #   bash <pasta-da-skill>/gerar-commits.sh --modelo 2021 > barco-2021.txt   # grade vazia
 #   bash <pasta-da-skill>/gerar-commits.sh barco-2021.txt                    # commits na pasta atual
-#   bash <pasta-da-skill>/gerar-commits.sh --destino ../result barco-2021.txt  # commits em outra pasta
+#   bash <pasta-da-skill>/gerar-commits.sh --destino ../repo-drawing-barco-2021 barco-2021.txt
+#
+# Cada desenho fica num repositório próprio: o destino precisa ser uma pasta nova
+# ou um repositório sem commits. Assim, trocar um desenho é apagar o repositório
+# dele e gerar outro, sem refazer os demais. O primeiro commit leva junto um
+# README.md e uma cópia da grade.
 #
 # A base do projeto (o repositório que tem este script em .agents/skills/desenho)
 # nunca recebe desenhos: rodando nela, use --destino.
@@ -59,6 +64,13 @@ ARG="${1:?$USO}"
 [ -f "$ARG" ] || { echo "Grade não encontrada: $ARG" >&2; exit 1; }
 # Caminho absoluto: com --destino, o script muda de pasta antes de criar os commits.
 GRADE="$(cd "$(dirname "$ARG")" && pwd)/$(basename "$ARG")"
+NOME=$(basename "$GRADE" .txt)
+# A base do projeto, se o script estiver nela: usada no README do desenho.
+DIR_SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BASE_URL=""
+if raiz=$(git -C "$DIR_SKILL" rev-parse --show-toplevel 2>/dev/null) && [ -f "$raiz/.agents/skills/desenho/gerar-commits.sh" ]; then
+  BASE_URL=$(git -C "$raiz" remote get-url origin 2>/dev/null | sed 's/\.git$//' || true)
+fi
 
 # Lê e valida a grade. Saída: "ano AAAA" e depois "AAAA-MM-DD N" por dia com commits.
 DIAS=$(tr -d '\r' < "$GRADE" | gawk -v arq="$(basename "$GRADE")" "$AWK_COMUM"'
@@ -116,27 +128,43 @@ fi
 # A base do projeto guarda o código e as grades; os desenhos vão para outro repositório.
 if raiz=$(git rev-parse --show-toplevel 2>/dev/null) && [ -f "$raiz/.agents/skills/desenho/gerar-commits.sh" ]; then
   echo "Esta pasta é a base do projeto (tem a skill em .agents/); os desenhos não vão para ela." >&2
-  echo "Use --destino com outra pasta, por exemplo: --destino ../repo-drawing-result" >&2
+  echo "Use --destino com uma pasta nova para este desenho, por exemplo: --destino ../repo-drawing-$NOME" >&2
   exit 1
 fi
 
-git rev-parse --git-dir >/dev/null 2>&1 || git init -q -b main
+# Testa o .git da própria pasta: uma pasta nova dentro de outro repositório ganha o seu.
+[ -e .git ] || git init -q -b main
 
-# O GitHub soma commits do mesmo dia: só um desenho por ano no repositório.
+# Um desenho por repositório: trocar um desenho não obriga a refazer os outros.
 if git rev-parse -q --verify HEAD >/dev/null; then
-  ja=$(git log --format=%ad --date=format:%Y | grep -c "^$ANO$" || true)
-  if [ "$ja" -gt 0 ]; then
-    echo "Já existem $ja commits em $ANO neste repositório; o desenho ficaria misturado." >&2
-    echo "Escolha outro ano ou recrie o repositório (veja o README)." >&2
-    exit 1
-  fi
+  echo "$(pwd) já tem commits; cada desenho vai num repositório próprio." >&2
+  echo "Use --destino com uma pasta nova, por exemplo: --destino ../repo-drawing-$NOME" >&2
+  exit 1
 fi
 
 total=$(printf '%s\n' "$DIAS" | awk '{s += $2} END {print s}')
 echo "$ANO: $total commits em $(printf '%s\n' "$DIAS" | wc -l) dias"
 
 mkdir -p desenhos
-LOG="desenhos/$(basename "$GRADE" .txt).log"
+LOG="desenhos/$NOME.log"
+cp "$GRADE" "desenhos/$NOME.txt"
+
+# README do desenho: entra no primeiro commit, sem somar um commit a mais no gráfico.
+{
+  echo "# $NOME"
+  echo
+  echo "Desenho de $ANO no gráfico de contribuições do GitHub, feito com commits de"
+  echo "datas retroativas. Os commits não têm código: cada um acrescenta uma linha em"
+  echo "\`$LOG\`."
+  # Os comentários da grade, menos "ano:", "niveis:" e a legenda do modelo.
+  descricao=$(tr -d '\r' < "$GRADE" | grep '^[[:space:]]*#' | sed 's/^[[:space:]]*#[[:space:]]*//' |
+    grep -v -e '^ano:' -e '^niveis:' -e 'Domingo a Sábado, de cima para baixo' -e '^$' || true)
+  [ -z "$descricao" ] || { echo; printf '%s\n' "$descricao"; }
+  echo
+  echo "A grade que gerou o desenho está em \`desenhos/$NOME.txt\`."
+  [ -z "$BASE_URL" ] || echo "Gerado com $BASE_URL."
+} > README.md
+git -c core.autocrlf=false add README.md "desenhos/$NOME.txt"
 
 printf '%s\n' "$DIAS" | while read -r data n; do
   for ((i = 1; i <= n; i++)); do
@@ -157,4 +185,4 @@ else
   echo "ERRO: a contagem por dia no git não bate com a grade." >&2
   exit 1
 fi
-echo "Registro: $LOG. Para enviar ao GitHub: git push"
+echo "Registro: $LOG. Para enviar ao GitHub: gh repo create repo-drawing-$NOME --public --source=. --remote=origin --push"
