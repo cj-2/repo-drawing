@@ -129,6 +129,19 @@ mkdir -p desenhos-gerados
 bash .agents/skills/desenho/gerar-commits.sh --modelo 2021 > desenhos-gerados/baleia-2021.txt
 ```
 
+Para ver o desenho enquanto edita, e conferir se a grade está certa:
+
+```bash
+bash .agents/skills/desenho/gerar-commits.sh --previa desenhos-gerados/baleia-2021.txt desenhos-gerados/baleia-2021.html
+bash .agents/skills/desenho/gerar-commits.sh --simular desenhos-gerados/baleia-2021.txt
+```
+
+- `--previa` imprime o desenho em texto (`·░▒▓█`) e, com o segundo argumento,
+  grava um HTML com as cores do GitHub para abrir no navegador.
+- `--simular` valida a grade e diz quantos commits e dias ela vai criar.
+
+Nenhum dos dois mexe no git.
+
 ## Criar os commits
 
 Daqui da base, com `--destino` apontando para uma pasta nova, só deste desenho:

@@ -44,7 +44,9 @@ de projeto mais importantes:
    os commits. O modelo erra conta de calendário com facilidade; o código não.
 3. **Prévia antes de qualquer efeito.** O agente mostra o desenho com as cores
    reais e espera a aprovação. Editar texto é barato; desfazer centenas de
-   commits, não.
+   commits, não. A prévia sai do próprio script (`--previa`), e não de código
+   que o agente escreve a cada rodada: cada ajuste fica mais rápido e a prévia
+   sai sempre igual.
 4. **Confirmar o que tem efeito.** Antes de criar os commits, o agente diz
    quantos serão e pede o ok. E nunca faz `git push` sem a pessoa pedir.
 5. **Regras de desenho explícitas.** Formas simples, contraste entre as partes,

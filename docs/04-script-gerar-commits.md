@@ -4,10 +4,12 @@ Leitura guiada do [script](../.agents/skills/desenho/gerar-commits.sh). Os
 números de linha se referem à versão atual do arquivo. Vale ler com o script
 aberto ao lado.
 
-Ele tem dois modos:
+Ele tem quatro modos:
 
 ```bash
 bash gerar-commits.sh --modelo 2021 > desenhos-gerados/baleia-2021.txt     # imprime a grade vazia
+bash gerar-commits.sh --previa desenhos-gerados/baleia-2021.txt previa.html # mostra o desenho
+bash gerar-commits.sh --simular desenhos-gerados/baleia-2021.txt           # valida e conta, sem git
 bash gerar-commits.sh --destino ../repo-drawing-baleia-2021 desenhos-gerados/baleia-2021.txt   # cria os commits
 ```
 
@@ -19,18 +21,20 @@ repositório próprio.
 
 | Linhas | Bloco | O que faz |
 |---|---|---|
-| 27–29 | Preparação | Modo estrito do bash e conferência do `gawk` |
-| 31–39 | `AWK_COMUM` | Funções de calendário usadas pelos dois modos |
-| 41–55 | `--modelo` | Imprime a grade vazia do ano |
-| 57–73 | Argumentos | Lê `--destino`, guarda o caminho absoluto da grade e acha a base |
-| 75–121 | Leitura da grade | Valida a grade e transforma em "data → commits" |
-| 123–133 | Destino e trava | Vai para a pasta do desenho e recusa a base |
-| 135–143 | Repositório | Cria o repositório e recusa um que já tenha commits |
-| 145–166 | README e grade | Prepara o que entra no primeiro commit |
-| 167–199 | Commits | Escreve todos os commits de uma vez com `git fast-import` |
-| 201–208 | Conferência | Compara a contagem no git com a grade |
+| 29–31 | Preparação | Modo estrito do bash e conferência do `gawk` |
+| 33–41 | `AWK_COMUM` | Funções de calendário usadas por todos os modos |
+| 43–57 | `--modelo` | Imprime a grade vazia do ano |
+| 59–78 | Argumentos | Lê o modo, guarda o caminho absoluto da grade e acha a base |
+| 80–126 | Leitura da grade | Valida a grade e transforma em "data → commits" |
+| 128–132 | `--simular` | Mostra o total de commits e de dias, sem tocar no git |
+| 134–172 | `--previa` | Desenha a grade em texto e, se pedido, em HTML |
+| 174–186 | Destino e trava | Vai para a pasta do desenho e recusa a base |
+| 188–196 | Repositório | Cria o repositório e recusa um que já tenha commits |
+| 198–218 | README e grade | Prepara o que entra no primeiro commit |
+| 219–251 | Commits | Escreve todos os commits de uma vez com `git fast-import` |
+| 253–260 | Conferência | Compara a contagem no git com a grade |
 
-## Preparação (linhas 27–29)
+## Preparação (linhas 29–31)
 
 ```bash
 set -euo pipefail
@@ -49,7 +53,7 @@ Em seguida o script confere se o `gawk` existe. Ele precisa da versão GNU do
 awk por três extensões: `strftime`, `mktime` e o terceiro argumento de
 `match`, que guarda os grupos capturados num array.
 
-## Funções de calendário (linhas 31–39)
+## Funções de calendário (linhas 33–41)
 
 ```awk
 function inicio(ano) {
@@ -72,27 +76,31 @@ As funções ficam numa variável de shell (`AWK_COMUM`) e são coladas no come�
 de cada programa awk. É um jeito simples de compartilhar código entre dois
 programas awk sem criar um arquivo à parte.
 
-## Modo `--modelo` (linhas 41–55)
+## Modo `--modelo` (linhas 43–57)
 
 Percorre 7 linhas × `ncol` colunas e imprime `0` quando `indice` cai dentro do
 ano e `.` quando não. Como só escreve na saída padrão, é seguro rodar em
 qualquer pasta.
 
-## Argumentos (linhas 57–73)
+## Argumentos (linhas 59–78)
 
 ```bash
-if [ "${1:-}" = "--destino" ]; then
-  DESTINO="${2:?$USO}"
-  shift 2
-fi
+case "${1:-}" in
+  --destino) DESTINO="${2:?$USO}"; shift 2 ;;
+  --simular) MODO="simular"; shift ;;
+  --previa) MODO="previa"; shift; HTML="${2:-}" ;;
+esac
 ARG="${1:?$USO}"
 GRADE="$(cd "$(dirname "$ARG")" && pwd)/$(basename "$ARG")"
 ```
 
+- O `case` lê a opção, se houver: `--destino` com a pasta, `--simular`, ou
+  `--previa` com o HTML opcional. Sem opção, o modo é criar os commits na
+  pasta atual.
 - `${2:?$USO}` para o script com a mensagem de uso se o valor faltar. É a
   forma curta de validar argumentos obrigatórios no bash.
-- `shift 2` descarta `--destino` e a pasta, e o resto segue como se a opção
-  não existisse.
+- `shift` descarta a opção (e a pasta, no caso de `--destino`), e o resto
+  segue como se ela não existisse.
 - A grade vira um **caminho absoluto** logo aqui. Mais adiante o script muda
   de pasta para o destino; um caminho relativo como
   `desenhos-gerados/x.txt` deixaria de apontar para o arquivo.
@@ -103,7 +111,7 @@ GRADE="$(cd "$(dirname "$ARG")" && pwd)/$(basename "$ARG")"
   `origin` dela, para o README do desenho apontar para o projeto. Instalado
   globalmente, fora de um repositório, o script deixa a URL vazia.
 
-## Leitura e validação da grade (linhas 75–121)
+## Leitura e validação da grade (linhas 80–126)
 
 A grade passa por `tr -d '\r'`, para aceitar arquivos salvos no Windows, e
 depois por um programa awk que:
@@ -133,12 +141,31 @@ Outro detalhe: `erro()` marca `falhou = 1` e chama `exit 1`. No awk, `exit`
 dentro de uma regra ainda executa o bloco `END`, por isso o `END` começa com
 `if (falhou) exit 1`, para não continuar validando uma grade que já falhou.
 
-As linhas 119–120 separam a primeira linha (o ano) do resto (os dias). Passar
+As linhas 124–125 separam a primeira linha (o ano) do resto (os dias). Passar
 dados entre etapas como texto, uma linha por registro, é o estilo clássico de
 Unix: fácil de inspecionar com `echo` e de processar com `awk`, `cut` e
 `sort`.
 
-## Destino e trava da base (linhas 123–133)
+## Modos `--simular` e `--previa` (linhas 128–172)
+
+Os dois modos param logo depois da leitura da grade, então usam a mesma
+validação do modo que cria os commits e não tocam no git. Servem para o vai e
+volta do desenho: editar a grade, rodar um comando, olhar o resultado.
+
+- **`--simular`** mostra o que seria criado (`2018: 1426 commits em 207 dias`).
+  A linha `TOTAL` soma a segunda coluna de `DIAS` e conta as linhas com um
+  `awk` curto. Uma grade com erro para antes, com a mesma mensagem.
+- **`--previa`** imprime a grade em texto, com os meses em cima, o dia da
+  semana à esquerda e `·░▒▓█` no lugar dos níveis. Com um segundo argumento,
+  grava também um HTML com um `<svg>` de quadradinhos nas cores do GitHub.
+  A coluna em que cada mês começa sai da mesma conta da grade:
+  `int((dia_do_ano - 1 + dow0) / 7)`, com o dia do ano vindo de
+  `strftime("%j", ...)`.
+
+O HTML é só um `<svg>` com uma linha de `<meta charset>` antes, então abre em
+qualquer navegador e pode ser colado como está numa ferramenta de prévia.
+
+## Destino e trava da base (linhas 174–186)
 
 ```bash
 if [ -n "$DESTINO" ]; then
@@ -165,7 +192,7 @@ repositório.
 É uma regra que poderia ficar só na documentação ou na skill, mas no código
 ela vale para qualquer pessoa, com ou sem agente.
 
-## Um repositório por desenho (linhas 135–143)
+## Um repositório por desenho (linhas 188–196)
 
 ```bash
 [ -e .git ] || git init -q -b main
@@ -192,7 +219,7 @@ por ano" do [capítulo 2](02-grafico-de-contribuicoes.md#por-que-só-um-desenho-
 fica com a skill, que procura o ano nas pastas `repo-drawing-*` antes de
 desenhar.
 
-## README e grade no primeiro commit (linhas 145–166)
+## README e grade no primeiro commit (linhas 198–218)
 
 Antes do laço, o script copia a grade para `desenhos/<nome>.txt` e escreve um
 `README.md` curto: o que são aqueles commits, a descrição tirada dos
@@ -204,7 +231,7 @@ contribuição no ano atual, em cada repositório de desenho. Indo no primeiro
 commit, ele não muda nenhum quadradinho, e o repositório fica completo: quem o
 abre vê o que é e tem a grade para gerar o desenho de novo.
 
-## Criação dos commits (linhas 167–199)
+## Criação dos commits (linhas 219–251)
 
 ```bash
 BLOB_README=$(git hash-object -w README.md)
@@ -258,7 +285,7 @@ porque cada commit era um processo novo.
   converter fins de linha. Desligar só nesses comandos mantém os arquivos
   iguais em qualquer sistema.
 
-## Conferência (linhas 201–208)
+## Conferência (linhas 253–260)
 
 ```bash
 real=$(git log --format=%ad --date=format:%Y-%m-%d | grep "^$ANO-" | sort | uniq -c | awk '{print $2" "$1}')
@@ -282,8 +309,8 @@ são os únicos commits dele, e a comparação é exata.
    quantidade de commits sem tocar no git.
 3. **Desempenho.** Troque o fast-import por um laço com um `git commit` por
    pixel e meça a diferença.
-4. **Prévia no terminal.** Faça o modo `--modelo` aceitar uma grade e imprimi-la
-   com `·░▒▓█` no lugar dos níveis.
+4. **Ampliar a prévia.** Faça o `--previa` aceitar um intervalo de colunas,
+   para ampliar um pedaço pequeno do desenho no HTML.
 
 ## Próximo passo
 

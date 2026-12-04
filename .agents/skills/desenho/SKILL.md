@@ -107,11 +107,21 @@ Regras de desenho:
 
 ## 3. Prévia e ajustes
 
-Mostre a grade inteira com as cores reais da tabela acima: se o agente tiver
-uma ferramenta de visualização (SVG/HTML inline ou artifact), desenhe 7 linhas ×
-colunas de quadrados arredondados com o nome dos meses em cima; sem ela, mostre
-a grade em texto trocando os níveis por `·░▒▓█`. Se houver personagens ou
+Gere a prévia com o script, sem escrever código de desenho:
+
+```bash
+bash <skill>/gerar-commits.sh --previa <grades>/<nome>-<ano>.txt <grades>/<nome>-<ano>.html
+```
+
+O comando valida a grade, imprime o desenho em texto (`·░▒▓█`, com os meses em
+cima) e o total de commits, e grava um HTML com um `<svg>` nas cores reais do
+GitHub. Se a grade tiver erro, ele para com a mensagem: corrija e rode de novo.
+Se o agente tiver uma ferramenta de visualização (SVG/HTML inline ou artifact),
+mostre o `<svg>` do HTML; sem ela, mostre o texto. Se houver personagens ou
 objetos pequenos, mostre também uma versão ampliada deles.
+
+Para editar, prefira trocar trechos das linhas da grade (por posição de coluna)
+a reescrever o arquivo inteiro.
 
 Espere o usuário aprovar ou pedir ajustes. A cada pedido, mude de verdade a
 grade e mostre a nova prévia. Se algo não estiver funcionando, sugira
@@ -119,8 +129,9 @@ simplificar, aumentar ou trocar as cores das partes.
 
 ## 4. Criar os commits
 
-Depois da aprovação, informe quantos commits serão criados e onde (a pasta
-`<destino>`), e pergunte se pode seguir. Com o ok:
+Depois da aprovação, rode `bash <skill>/gerar-commits.sh --simular <grades>/<nome>-<ano>.txt`,
+informe quantos commits serão criados e onde (a pasta `<destino>`), e pergunte
+se pode seguir. Com o ok:
 
 ```bash
 bash <skill>/gerar-commits.sh --destino <destino> <grades>/<nome>-<ano>.txt
@@ -176,9 +187,8 @@ desenho uma pasta antiga que juntava vários anos.
    pergunte qual usar. Pergunte quais grades entram, se não estiver claro.
 2. Confira os anos como no passo 1. Avise quais anos já têm desenho em outra
    pasta e o que acontece com cada um.
-3. A prévia é opcional: mostre se o usuário pedir ou se a grade parecer
-   estranha. Some os commits de cada grade (nível 1 = 1, 2 = 3, 3 = 6,
-   4 = 10, ou os valores de `# niveis:` da grade), informe o total e a pasta
+3. A prévia (`--previa`) é opcional: mostre se o usuário pedir ou se a grade
+   parecer estranha. Rode `--simular` em cada grade, informe o total e a pasta
    de cada desenho, e peça o ok.
 4. Rode o script para cada grade, cada uma no seu destino, uma de cada vez:
 

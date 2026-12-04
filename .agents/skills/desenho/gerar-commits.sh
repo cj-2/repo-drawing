@@ -5,6 +5,8 @@
 #
 # Uso:
 #   bash <pasta-da-skill>/gerar-commits.sh --modelo 2021 > barco-2021.txt   # grade vazia
+#   bash <pasta-da-skill>/gerar-commits.sh --simular barco-2021.txt          # valida e conta, sem git
+#   bash <pasta-da-skill>/gerar-commits.sh --previa barco-2021.txt [p.html]  # mostra o desenho
 #   bash <pasta-da-skill>/gerar-commits.sh barco-2021.txt                    # commits na pasta atual
 #   bash <pasta-da-skill>/gerar-commits.sh --destino ../repo-drawing-barco-2021 barco-2021.txt
 #
@@ -54,12 +56,15 @@ if [ "${1:-}" = "--modelo" ]; then
   exit 0
 fi
 
-USO="Uso: bash gerar-commits.sh [--destino <pasta>] <grade.txt>  |  --modelo <ano>"
+USO="Uso: bash gerar-commits.sh [--destino <pasta>] <grade.txt>  |  --simular <grade.txt>  |  --previa <grade.txt> [saida.html]  |  --modelo <ano>"
 DESTINO=""
-if [ "${1:-}" = "--destino" ]; then
-  DESTINO="${2:?$USO}"
-  shift 2
-fi
+MODO="commits"
+HTML=""
+case "${1:-}" in
+  --destino) DESTINO="${2:?$USO}"; shift 2 ;;
+  --simular) MODO="simular"; shift ;;
+  --previa) MODO="previa"; shift; HTML="${2:-}" ;;
+esac
 ARG="${1:?$USO}"
 [ -f "$ARG" ] || { echo "Grade não encontrada: $ARG" >&2; exit 1; }
 # Caminho absoluto: com --destino, o script muda de pasta antes de criar os commits.
@@ -118,6 +123,54 @@ END {
 
 ANO=$(printf '%s\n' "$DIAS" | head -1 | cut -d' ' -f2)
 DIAS=$(printf '%s\n' "$DIAS" | tail -n +2)
+TOTAL=$(printf '%s\n' "$DIAS" | awk 'NF {s += $2; d++} END {printf "%d commits em %d dias", s, d}')
+
+# --simular: a grade passou na validação; mostra o que seria criado, sem tocar no git.
+if [ "$MODO" = "simular" ]; then
+  echo "$ANO: $TOTAL"
+  exit 0
+fi
+
+# --previa: o desenho em texto (·░▒▓█) e, se pedido, num HTML com as cores do GitHub.
+if [ "$MODO" = "previa" ]; then
+  tr -d '\r' < "$GRADE" | gawk -v ano="$ANO" -v total="$TOTAL" -v html="$HTML" -v titulo="$NOME" "$AWK_COMUM"'
+  /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+  { sub(/[[:space:]]+$/, ""); if (++L <= 7) linha[L] = $0 }
+  END {
+    inicio(ano)
+    split("jan fev mar abr mai jun jul ago set out nov dez", MES, " ")
+    split("dom seg ter qua qui sex sáb", DIA, " ")
+    split("· ░ ▒ ▓ █", BLOCO, " ")
+    split("#ebedf0 #9be9a8 #40c463 #30a14e #216e39", COR, " ")
+    # Coluna (0 = primeira) em que cada mês começa.
+    for (m = 1; m <= 12; m++) col[m] = int((strftime("%j", mktime(ano " " m " 1 12 0 0")) - 1 + dow0) / 7)
+    topo = sprintf("%" ncol "s", "")
+    for (m = 1; m <= 12; m++) topo = substr(topo, 1, col[m]) MES[m] substr(topo, col[m] + 4)
+    print "    " substr(topo, 1, ncol)
+    for (r = 1; r <= 7; r++) {
+      s = ""
+      for (c = 1; c <= ncol; c++) { ch = substr(linha[r], c, 1); s = s ((ch ~ /^[0-4]$/) ? BLOCO[ch + 1] : " ") }
+      print DIA[r] " " s
+    }
+    print ano ": " total
+    if (html == "") exit
+    S = 12; E = 2; X = 34; Y = 20; larg = X + ncol * (S + E); alt = Y + 7 * (S + E)
+    printf "<meta charset=\"utf-8\"><title>%s</title>\n", titulo > html
+    printf "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%%\" viewBox=\"0 0 %d %d\" font-family=\"sans-serif\" font-size=\"11\" fill=\"#57606a\" role=\"img\"><title>%s</title>\n", larg, alt, titulo > html
+    for (m = 1; m <= 12; m++) printf "<text x=\"%d\" y=\"12\">%s</text>", X + col[m] * (S + E), MES[m] > html
+    for (r = 2; r <= 6; r += 2) printf "<text x=\"0\" y=\"%d\">%s</text>", Y + (r - 1) * (S + E) + 10, DIA[r] > html
+    print "" > html
+    for (r = 1; r <= 7; r++)
+      for (c = 1; c <= ncol; c++) {
+        ch = substr(linha[r], c, 1)
+        if (ch ~ /^[0-4]$/) printf "<rect x=\"%d\" y=\"%d\" width=\"%d\" height=\"%d\" rx=\"2\" fill=\"%s\"/>", X + (c - 1) * (S + E), Y + (r - 1) * (S + E), S, S, COR[ch + 1] > html
+      }
+    print "\n</svg>" > html
+    print "HTML: " html
+  }'
+  exit 0
+fi
+
 [ -n "$DIAS" ] || { echo "A grade não tem nenhum dia com commits." >&2; exit 1; }
 
 if [ -n "$DESTINO" ]; then
@@ -142,8 +195,7 @@ if git rev-parse -q --verify HEAD >/dev/null; then
   exit 1
 fi
 
-total=$(printf '%s\n' "$DIAS" | awk '{s += $2} END {print s}')
-echo "$ANO: $total commits em $(printf '%s\n' "$DIAS" | wc -l) dias"
+echo "$ANO: $TOTAL"
 
 mkdir -p desenhos
 LOG="desenhos/$NOME.log"

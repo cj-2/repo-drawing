@@ -52,8 +52,9 @@ flowchart LR
    quadriculado" do ano certo.
 3. **Desenhar.** Trocar os `0` pelos níveis do desenho. A grade nova fica em
    `desenhos-gerados/`, fora do git da base.
-4. **Prévia.** Ver o desenho com as cores reais antes de criar qualquer commit.
-   Desfazer commits dá trabalho; editar texto, não.
+4. **Prévia.** Ver o desenho com as cores reais antes de criar qualquer commit,
+   com `gerar-commits.sh --previa`. Desfazer commits dá trabalho; editar texto,
+   não.
 5. **Gerar os commits.** O script cria um repositório só para o desenho, com
    N commits por dia conforme o nível, e no fim confere a contagem no próprio
    git.
