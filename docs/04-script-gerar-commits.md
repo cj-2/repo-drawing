@@ -26,9 +26,9 @@ repositório próprio.
 | 75–121 | Leitura da grade | Valida a grade e transforma em "data → commits" |
 | 123–133 | Destino e trava | Vai para a pasta do desenho e recusa a base |
 | 135–143 | Repositório | Cria o repositório e recusa um que já tenha commits |
-| 145–167 | README e grade | Prepara o que entra no primeiro commit |
-| 169–178 | Commits | Cria N commits por dia com a data escolhida |
-| 180–187 | Conferência | Compara a contagem no git com a grade |
+| 145–166 | README e grade | Prepara o que entra no primeiro commit |
+| 167–199 | Commits | Escreve todos os commits de uma vez com `git fast-import` |
+| 201–208 | Conferência | Compara a contagem no git com a grade |
 
 ## Preparação (linhas 27–29)
 
@@ -192,7 +192,7 @@ por ano" do [capítulo 2](02-grafico-de-contribuicoes.md#por-que-só-um-desenho-
 fica com a skill, que procura o ano nas pastas `repo-drawing-*` antes de
 desenhar.
 
-## README e grade no primeiro commit (linhas 145–167)
+## README e grade no primeiro commit (linhas 145–166)
 
 Antes do laço, o script copia a grade para `desenhos/<nome>.txt` e escreve um
 `README.md` curto: o que são aqueles commits, a descrição tirada dos
@@ -204,39 +204,61 @@ contribuição no ano atual, em cada repositório de desenho. Indo no primeiro
 commit, ele não muda nenhum quadradinho, e o repositório fica completo: quem o
 abre vê o que é e tem a grade para gerar o desenho de novo.
 
-## Criação dos commits (linhas 169–178)
+## Criação dos commits (linhas 167–199)
 
 ```bash
-printf '%s\n' "$DIAS" | while read -r data n; do
-  for ((i = 1; i <= n; i++)); do
-    ts=$(printf '%sT12:%02d:00-03:00' "$data" "$i")
-    echo "$data #$i" >> "$LOG"
-    git -c core.autocrlf=false add "$LOG"
-    GIT_AUTHOR_DATE="$ts" GIT_COMMITTER_DATE="$ts" \
-      git -c core.autocrlf=false commit -q -m "pixel $data ($i/$n)"
-  done
-done
+BLOB_README=$(git hash-object -w README.md)
+IDENT=$(git var GIT_AUTHOR_IDENT | sed 's/ [0-9]* [-+][0-9]*$//')
+
+printf '%s\n' "$DIAS" | LC_ALL=C gawk '...
+    quando = mktime(d[1] " " d[2] " " d[3] " 15 " i " 0", 1) " -0300"
+    registro = registro $1 " #" i "\n"
+    print "commit " ref
+    print "author " ident " " quando
+    print "committer " ident " " quando
+    data("pixel " $1 " (" i "/" $2 ")\n")
+    print "M 100644 inline " log_
+    data(registro)
+...' | git fast-import --quiet
+
+git reset -q --hard
 ```
 
-- **Uma data por commit.** O horário é sempre meio-dia e o minuto é o número
-  do commit no dia (12:01, 12:02...). Assim cada commit tem um horário
-  diferente e a ordem fica clara no `git log`.
-- **As duas datas.** `GIT_AUTHOR_DATE` e `GIT_COMMITTER_DATE` definem as duas
-  datas que todo commit tem (veja o [capítulo 5](05-datas-no-git.md)).
+Em vez de rodar um `git commit` por pixel, o script descreve o histórico
+inteiro num texto e entrega tudo de uma vez ao `git fast-import`, a ferramenta
+que o git usa para importar repositórios de outros sistemas. Mil commits saem
+em poucos segundos; com um `git commit` por pixel, levavam alguns minutos,
+porque cada commit era um processo novo.
+
+- **O formato do fast-import.** Cada commit é um bloco: `commit <branch>`, as
+  linhas `author` e `committer`, a mensagem em `data <tamanho>` e as mudanças de
+  arquivo em linhas `M`. `data` recebe o tamanho em bytes, por isso o `gawk`
+  roda com `LC_ALL=C`: assim `length` conta bytes, não caracteres.
+- **Uma data por commit.** O horário é sempre meio-dia em -03:00 e o minuto é
+  o número do commit no dia (12:01, 12:02...). O fast-import quer a data como
+  timestamp Unix mais o fuso, então o `gawk` calcula
+  `mktime("... 15 <minuto> 0", 1)`: 15h em UTC, que é meio-dia em -03:00. O
+  terceiro argumento `1` faz o `mktime` usar UTC, sem depender do fuso do
+  computador.
+- **As duas datas.** As linhas `author` e `committer` recebem a mesma data:
+  são as duas datas que todo commit tem (veja o [capítulo 5](05-datas-no-git.md)).
+  O nome e o e-mail vêm de `git var GIT_AUTHOR_IDENT`, o mesmo que um
+  `git commit` usaria.
 - **Por que um arquivo de registro.** Cada commit acrescenta uma linha em
   `desenhos/<nome>.log`, então nenhum commit é vazio e o arquivo serve de
-  registro do que foi gerado. `git commit --allow-empty` também funcionaria;
-  um arquivo que cresce deixa o histórico mais fácil de inspecionar.
+  registro do que foi gerado. Com `M 100644 inline`, o conteúdo inteiro do
+  arquivo vai junto em cada commit, e o `gawk` só precisa ir acumulando as
+  linhas.
+- **README e grade.** Os dois são gravados antes como objetos do git
+  (`git hash-object -w`) e entram no primeiro commit pelo identificador, numa
+  linha `M 100644 <sha> README.md`.
+- **`git reset --hard` no fim.** O fast-import grava o histórico, mas não mexe
+  na pasta. O `reset` deixa os arquivos da pasta iguais ao último commit.
 - **`core.autocrlf=false`.** No Windows, o git costuma estar configurado para
-  converter fins de linha. Desligar só para esses comandos evita um aviso a
-  cada commit e mantém o arquivo igual em qualquer sistema.
+  converter fins de linha. Desligar só nesses comandos mantém os arquivos
+  iguais em qualquer sistema.
 
-Algumas centenas de commits levam alguns minutos, porque cada `git commit` é um
-processo novo. Para um projeto desse tamanho, simplicidade vale mais que
-velocidade. Com muito mais commits, valeria gerar o histórico de uma vez com
-`git fast-import`.
-
-## Conferência (linhas 180–187)
+## Conferência (linhas 201–208)
 
 ```bash
 real=$(git log --format=%ad --date=format:%Y-%m-%d | grep "^$ANO-" | sort | uniq -c | awk '{print $2" "$1}')
@@ -258,8 +280,8 @@ são os únicos commits dele, e a comparação é exata.
    aceitar mais de 59 commits por dia?
 2. **Simulação.** Acrescente um modo `--simular` que mostre os dias e a
    quantidade de commits sem tocar no git.
-3. **Desempenho.** Reescreva o laço de commits usando `git fast-import` e meça
-   a diferença.
+3. **Desempenho.** Troque o fast-import por um laço com um `git commit` por
+   pixel e meça a diferença.
 4. **Prévia no terminal.** Faça o modo `--modelo` aceitar uma grade e imprimi-la
    com `·░▒▓█` no lugar dos níveis.
 

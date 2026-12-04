@@ -164,18 +164,39 @@ cp "$GRADE" "desenhos/$NOME.txt"
   echo "A grade que gerou o desenho está em \`desenhos/$NOME.txt\`."
   [ -z "$BASE_URL" ] || echo "Gerado com $BASE_URL."
 } > README.md
-git -c core.autocrlf=false add README.md "desenhos/$NOME.txt"
+# Os commits são escritos de uma vez com git fast-import, em vez de um
+# "git commit" por pixel: o histórico é o mesmo, em segundos em vez de minutos.
+BLOB_README=$(git -c core.autocrlf=false hash-object -w README.md)
+BLOB_GRADE=$(git -c core.autocrlf=false hash-object -w "desenhos/$NOME.txt")
+IDENT=$(git var GIT_AUTHOR_IDENT | sed 's/ [0-9]* [-+][0-9]*$//')
+REF=$(git symbolic-ref HEAD)
 
-printf '%s\n' "$DIAS" | while read -r data n; do
-  for ((i = 1; i <= n; i++)); do
-    # Meio-dia com fuso fixo evita que o commit "pule" de dia no gráfico do GitHub.
-    ts=$(printf '%sT12:%02d:00-03:00' "$data" "$i")
-    echo "$data #$i" >> "$LOG"
-    git -c core.autocrlf=false add "$LOG"
-    GIT_AUTHOR_DATE="$ts" GIT_COMMITTER_DATE="$ts" \
-      git -c core.autocrlf=false commit -q -m "pixel $data ($i/$n)"
-  done
-done
+printf '%s\n' "$DIAS" | LC_ALL=C gawk -v ident="$IDENT" -v ref="$REF" -v log_="$LOG" \
+  -v readme="$BLOB_README" -v grade="$BLOB_GRADE" -v grade_path="desenhos/$NOME.txt" '
+function data(s) { printf "data %d\n%s", length(s), s }
+{
+  split($1, d, "-")
+  for (i = 1; i <= $2; i++) {
+    # Meio-dia com fuso fixo (-03:00, ou seja 15h UTC) evita que o commit "pule"
+    # de dia no gráfico do GitHub. O minuto é o número do commit no dia.
+    quando = mktime(d[1] " " d[2] " " d[3] " 15 " i " 0", 1) " -0300"
+    registro = registro $1 " #" i "\n"
+    print "commit " ref
+    print "author " ident " " quando
+    print "committer " ident " " quando
+    data("pixel " $1 " (" i "/" $2 ")\n")
+    if (!primeiro++) {
+      print "M 100644 " readme " README.md"
+      print "M 100644 " grade " " grade_path
+    }
+    print "M 100644 inline " log_
+    data(registro)
+    print ""
+  }
+}' | git fast-import --quiet
+
+# Atualiza a pasta com o que acabou de entrar no histórico.
+git -c core.autocrlf=false reset -q --hard
 
 # Conferência: commits por dia no git = grade.
 real=$(git log --format=%ad --date=format:%Y-%m-%d | grep "^$ANO-" | sort | uniq -c | awk '{print $2" "$1}')

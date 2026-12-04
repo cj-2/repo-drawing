@@ -129,8 +129,8 @@ bash <skill>/gerar-commits.sh --destino <destino> <grades>/<nome>-<ano>.txt
 O script valida a grade, cria o repositório do desenho, faz o primeiro commit
 com o `README.md` e a grade, cria os commits e confere sozinho a contagem por
 dia (termina com "OK"). Ele recusa um destino que já tenha commits: nesse caso,
-use outro nome de pasta. Algumas centenas de commits levam alguns minutos: rode
-em segundo plano se o agente permitir. Não faça `git push` sem o usuário pedir.
+use outro nome de pasta. Os commits saem de uma vez com `git fast-import`, em
+poucos segundos. Não faça `git push` sem o usuário pedir.
 
 Uma grade em `desenhos-gerados/` que o usuário queira guardar como exemplo vai
 para `exemplos/` e é commitada na base, só com o ok dele.
@@ -180,14 +180,13 @@ desenho uma pasta antiga que juntava vários anos.
    estranha. Some os commits de cada grade (nível 1 = 1, 2 = 3, 3 = 6,
    4 = 10, ou os valores de `# niveis:` da grade), informe o total e a pasta
    de cada desenho, e peça o ok.
-4. Rode o script para cada grade, cada uma no seu destino, uma de cada vez e
-   em segundo plano se der:
+4. Rode o script para cada grade, cada uma no seu destino, uma de cada vez:
 
    ```bash
    bash <skill>/gerar-commits.sh --destino <pai>/repo-drawing-<nome>-<ano> <grade>
    ```
 
-   Cada execução precisa terminar com "OK". Se uma falhar, pare e mostre o
+   Cada execução leva poucos segundos e precisa terminar com "OK". Se uma falhar, pare e mostre o
    erro antes de seguir para a próxima.
 5. Para publicar, envie cada pasta (passo 5), só quando o usuário pedir. Se os
    anos estavam num repositório antigo que juntava vários desenhos, o usuário

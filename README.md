@@ -152,7 +152,8 @@ bash .agents/skills/desenho/gerar-commits.sh --destino ../repo-drawing-baleia-20
   o arquivo `desenhos/<nome>.log` do repositório do desenho.
 - No fim, confere que a contagem por dia no git bate com a grade.
 
-Algumas centenas de commits levam alguns minutos.
+Os commits saem de uma vez, com `git fast-import`: mil commits levam poucos
+segundos.
 
 > **Um desenho por ano.** O GitHub soma os commits de cada dia de todos os seus
 > repositórios. Dois desenhos no mesmo ano se misturariam, mesmo em
